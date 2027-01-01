@@ -1,0 +1,88 @@
+name: Build Akari Assistant Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'android/**'
+      - '.github/workflows/android-build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: akari-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Rust toolchain (Android arm64)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: android/src-tauri -> target
+
+      - name: Android SDK (API 37 + NDK 27)
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-37" "ndk;27.0.12077973"
+          echo "NDK_HOME=$SDK/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm install --global npm@11.19.0
+          npm ci
+          npm run build:tauri
+
+      - name: Build Android debug APK (arm64)
+        working-directory: android
+        run: |
+          chmod +x src-tauri/gen/android/gradlew
+          ../frontend/node_modules/.bin/tauri android build --apk --debug --target aarch64
+
+      - name: Collect APK
+        run: |
+          mkdir -p dist-apk
+          find android/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -print
+          APK="$(find android/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)"
+          test -n "$APK"
+          cp "$APK" dist-apk/AkariAssistant-debug-arm64.apk
+          sha256sum dist-apk/AkariAssistant-debug-arm64.apk | tee dist-apk/SHA256SUMS
+          {
+            echo "### Akari Assistant APK lista"
+            echo ""
+            echo "- Archivo: \`AkariAssistant-debug-arm64.apk\`"
+            echo "- SHA-256: \`$(cut -d' ' -f1 dist-apk/SHA256SUMS)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: akari-assistant-debug-arm64
+          path: dist-apk/
+          if-no-files-found: error

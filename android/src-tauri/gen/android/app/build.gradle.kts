@@ -16,10 +16,10 @@ val tauriProperties = Properties().apply {
 
 android {
     compileSdk = 37
-    namespace = "com.ultron.phone"
+    namespace = "ai.akari.assistant"
     defaultConfig {
-        manifestPlaceholders["usesCleartextTraffic"] = "false"
-        applicationId = "com.ultron.phone"
+        manifestPlaceholders["usesCleartextTraffic"] = "true"
+        applicationId = "ai.akari.assistant"
         minSdk = 24
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()

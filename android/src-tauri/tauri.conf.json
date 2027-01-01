@@ -1,16 +1,16 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Ultron",
+  "productName": "Akari Assistant",
   "version": "1.0.12",
-  "identifier": "com.ultron.phone",
+  "identifier": "ai.akari.assistant",
   "build": {
     "frontendDist": "../../frontend/dist",
     "devUrl": "http://localhost:5174"
   },
   "app": {
-    "windows": [{ "title": "Ultron" }],
+    "windows": [{ "title": "Akari Assistant" }],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost https:; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; frame-src 'self'"
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.170.0/; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost https: http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; frame-src 'self'"
     }
   },
   "bundle": {

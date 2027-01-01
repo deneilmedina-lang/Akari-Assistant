@@ -1,4 +1,4 @@
-package com.ultron.phone
+package ai.akari.assistant
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -50,7 +50,7 @@ class NoticePlugin(private val activity: Activity) : Plugin(activity) {
         }
         val items = JSArray()
         if (state == "ready") service?.waiting().orEmpty().sortedByDescending { it.postTime }.forEach { n -> notice(n)?.let(items::put) }
-        // Android can drop the connection, for one after an update of Ultron.
+        // Android can drop the connection, for one after an update of Akari.
         if (state == "waking") NotificationListenerService.requestRebind(me)
         invoke.resolve(JSObject().apply { put("state", state); put("items", items) })
     }

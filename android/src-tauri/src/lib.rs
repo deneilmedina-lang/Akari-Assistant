@@ -1,4 +1,4 @@
-//! Open Ultron for Android. The HUD (frontend/) does the work; this shell adds
+//! Open Akari for Android. The HUD (frontend/) does the work; this shell adds
 //! the phone's own speech recognizer and voice (VoicePlugin.kt), since Android's
 //! WebView has no Web Speech API.
 
@@ -9,7 +9,7 @@ fn voice<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("ultronvoice")
         .setup(|_app, _api| {
             #[cfg(target_os = "android")]
-            _api.register_android_plugin("com.ultron.phone", "VoicePlugin")?;
+            _api.register_android_plugin("ai.akari.assistant", "VoicePlugin")?;
             Ok(())
         })
         .build()
@@ -20,7 +20,7 @@ fn brain<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("ultronbrain")
         .setup(|_app, _api| {
             #[cfg(target_os = "android")]
-            _api.register_android_plugin("com.ultron.phone", "BrainPlugin")?;
+            _api.register_android_plugin("ai.akari.assistant", "BrainPlugin")?;
             Ok(())
         })
         .build()
@@ -31,7 +31,7 @@ fn pilot<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("ultronpilot")
         .setup(|_app, _api| {
             #[cfg(target_os = "android")]
-            _api.register_android_plugin("com.ultron.phone", "PilotPlugin")?;
+            _api.register_android_plugin("ai.akari.assistant", "PilotPlugin")?;
             Ok(())
         })
         .build()
@@ -42,7 +42,7 @@ fn command<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("ultroncommand")
         .setup(|_app, _api| {
             #[cfg(target_os = "android")]
-            _api.register_android_plugin("com.ultron.phone", "CommandPlugin")?;
+            _api.register_android_plugin("ai.akari.assistant", "CommandPlugin")?;
             Ok(())
         })
         .build()
@@ -53,18 +53,18 @@ fn notice<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("ultronnotice")
         .setup(|_app, _api| {
             #[cfg(target_os = "android")]
-            _api.register_android_plugin("com.ultron.phone", "NoticePlugin")?;
+            _api.register_android_plugin("ai.akari.assistant", "NoticePlugin")?;
             Ok(())
         })
         .build()
 }
 
-/// Ultron's own updates: download a new version from this project's releases, open Android's installer.
+/// Akari's own updates: download a new version from this project's releases, open Android's installer.
 fn update<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("ultronupdate")
         .setup(|_app, _api| {
             #[cfg(target_os = "android")]
-            _api.register_android_plugin("com.ultron.phone", "UpdatePlugin")?;
+            _api.register_android_plugin("ai.akari.assistant", "UpdatePlugin")?;
             Ok(())
         })
         .build()
@@ -80,5 +80,5 @@ pub fn run() {
         .plugin(notice())
         .plugin(update())
         .run(tauri::generate_context!())
-        .expect("error while running Ultron");
+        .expect("error while running Akari");
 }

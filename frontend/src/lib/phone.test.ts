@@ -3,7 +3,7 @@ import { cameraCommand, askedLook, isBlack, localModel, lookCommand, shownLook, 
 
 describe('cameraCommand', () => {
   it.each([
-    ['Ultron, open the front camera.', 'front'],
+    ['Akari, open the front camera.', 'front'],
     ['switch to the rear camera', 'back'],
     ['use both cameras', 'both'],
     ['vision mode', 'on'],
@@ -33,7 +33,7 @@ describe('lookCommand', () => {
 
   it.each([
     ['Switch to humanoid.', 'humanoid'],
-    ['Ultron, can you switch to your humanoid form?', 'humanoid'],
+    ['Akari, can you switch to your humanoid form?', 'humanoid'],
     ['change to human version please', 'humanoid'],
     ['go back to humanoid', 'humanoid'],
     ['turn on the hologram', 'humanoid'],

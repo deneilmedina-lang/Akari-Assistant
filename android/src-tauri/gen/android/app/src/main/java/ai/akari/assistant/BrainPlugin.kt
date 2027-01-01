@@ -1,4 +1,4 @@
-package com.ultron.phone
+package ai.akari.assistant
 
 import android.app.Activity
 import android.app.ActivityManager
@@ -80,7 +80,7 @@ class VaultArgs {
 }
 
 /**
- * Ultron's brain on the phone, without the PC.
+ * Akari's brain on the phone, without the PC.
  * cloud: a chat request to an AI service that refuses calls from web pages (no CORS),
  *   only the ones listed in CLOUDS. Answers line by line.
  * gemma: Google's Gemma, running on this phone (LiteRT-LM). Nothing leaves the phone.
@@ -103,8 +103,10 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
     fun cloud(invoke: Invoke) {
         val args = invoke.parseArgs(CloudArgs::class.java)
         val uri = Uri.parse(args.url)
-        if (uri.scheme != "https" || uri.authority !in CLOUDS || uri.path?.endsWith("/chat/completions") != true)
-            return invoke.reject("Not an AI service Ultron knows")
+        // Akari local: solo loopback por HTTP; el resto sigue exigiendo HTTPS y la lista CLOUDS.
+        val local = uri.scheme == "http" && (uri.host == "127.0.0.1" || uri.host == "localhost")
+        if (!(local || (uri.scheme == "https" && uri.authority in CLOUDS)) || uri.path?.endsWith("/chat/completions") != true)
+            return invoke.reject("Not an AI service Akari knows")
         work.execute {
             var c: HttpURLConnection? = null
             try {
@@ -113,7 +115,7 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
                 stopNow = { work.execute { conn.disconnect() } }
                 conn.instanceFollowRedirects = false // the key goes nowhere else
                 conn.connectTimeout = 10_000
-                conn.readTimeout = 30_000
+                conn.readTimeout = if (local) 65_000 else 30_000
                 conn.requestMethod = "POST"
                 conn.doOutput = true
                 conn.setRequestProperty("Content-Type", "application/json")
@@ -175,7 +177,7 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
     @Command
     fun gemmawarm(invoke: Invoke) {
         if (model.exists()) work.execute {
-            try { synchronized(lock) { engine() } } catch (e: Throwable) { Log.w("Ultron", "Gemma", e) }
+            try { synchronized(lock) { engine() } } catch (e: Throwable) { Log.w("Akari", "Gemma", e) }
         }
         invoke.resolve()
     }
@@ -218,7 +220,7 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
                 } catch (e: Throwable) {
                     if (stopped || spoke || !onGpu) throw e
                     // The graphics chip loaded it but can't run it: once more, on the processor.
-                    Log.w("Ultron", "Gemma on the graphics chip", e)
+                    Log.w("Akari", "Gemma on the graphics chip", e)
                     synchronized(lock) { noGpu(); engine?.close(); engine = null }
                     reply()
                 }
@@ -226,7 +228,7 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
                 invoke.resolve()
             } catch (e: Throwable) {
                 if (stopped && onGpu) clearStrikes() // you stopped it, it didn't crash
-                Log.w("Ultron", "Gemma", e) // the engine's own words help nobody on screen
+                Log.w("Akari", "Gemma", e) // the engine's own words help nobody on screen
                 invoke.reject(if (stopped) "Stopped" else "Gemma couldn’t run on this phone. Close other apps and try again, or add a free AI key.")
             }
         }
@@ -239,7 +241,7 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
         clearParts()
         if (dir.usableSpace < SIZE + 500_000_000) return invoke.reject("Gemma needs 3 GB of free space. Clear some and try again.")
         val r = DownloadManager.Request(Uri.parse(MODEL_URL))
-            .setTitle("Gemma for Ultron")
+            .setTitle("Gemma for Akari")
             .setDestinationInExternalFilesDir(activity, null, "gemma.part")
             .setAllowedOverMetered(false) // 2.5 GB: not on mobile data
         prefs.edit().putLong(ID, downloads.enqueue(r)).remove(GPU_STRIKES).remove(FAILED).commit()
@@ -334,9 +336,9 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
         work.execute {
             val gallery = activity.contentResolver
             val about = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, "Ultron-UPI-QR.png")
+                put(MediaStore.Images.Media.DISPLAY_NAME, "Akari-UPI-QR.png")
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Ultron")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Akari")
             }
             var file: Uri? = null
             try {
@@ -344,7 +346,7 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
                 gallery.openOutputStream(file)!!.use { it.write(png) }
                 invoke.resolve()
             } catch (e: Exception) {
-                Log.w("Ultron", "Saving the QR code", e)
+                Log.w("Akari", "Saving the QR code", e)
                 file?.let { gallery.delete(it, null, null) } // no empty picture in the gallery
                 invoke.reject("I couldn't save it. Take a screenshot instead.")
             }
@@ -399,7 +401,7 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
                     }
                     invoke.resolve(out)
                 } catch (e: Exception) {
-                    Log.w("Ultron", "Vault read", e)
+                    Log.w("Akari", "Vault read", e)
                     out.put("data", "")
                     invoke.resolve(out)
                 }
@@ -426,7 +428,7 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
                     }
                     invoke.resolve()
                 } catch (e: Exception) {
-                    Log.w("Ultron", "Vault write", e)
+                    Log.w("Akari", "Vault write", e)
                     invoke.reject(e.javaClass.simpleName)
                 }
             }
@@ -447,11 +449,11 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
             "google" to "https://aistudio.google.com/apikey",
             "claude" to "https://platform.claude.com/settings/keys",
             "openai" to "https://platform.openai.com/api-keys",
-            "star" to "https://github.com/codeWithNitish01/OpenUltron",
-            "problem" to "https://github.com/codeWithNitish01/OpenUltron/issues/new",
-            "releases" to "https://github.com/codeWithNitish01/OpenUltron/releases",
-            "privacy" to "https://github.com/codeWithNitish01/OpenUltron#privacy",
-            "credits" to "https://github.com/codeWithNitish01/OpenUltron/blob/main/android/CREDITS.md",
+            "star" to "https://github.com/deneilmedina-lang/Akari-Assistant",
+            "problem" to "https://github.com/deneilmedina-lang/Akari-Assistant/issues/new",
+            "releases" to "https://github.com/deneilmedina-lang/Akari-Assistant/releases",
+            "privacy" to "https://github.com/deneilmedina-lang/Akari-Assistant#privacy",
+            "credits" to "https://github.com/deneilmedina-lang/Akari-Assistant/blob/main/android/CREDITS.md",
             "instagram" to "https://www.instagram.com/mrashwathama",
         )
         // Gemma 4 E2B (Apache 2.0), text and pictures, pinned to one published version.
@@ -461,7 +463,7 @@ class BrainPlugin(private val activity: Activity) : Plugin(activity) {
         const val ID = "download"
         const val FAILED = "failed"
         const val GPU_STRIKES = "gpu_strikes"
-        const val VAULT_ALIAS = "com.ultron.phone.vault"
+        const val VAULT_ALIAS = "ai.akari.assistant.vault"
         const val VAULT_IV = "iv"
         const val VAULT_CT = "ct"
     }

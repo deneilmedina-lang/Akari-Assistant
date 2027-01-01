@@ -1,7 +1,7 @@
 [package]
 name = "ultron-phone"
 version = "1.0.1"
-description = "Open Ultron for Android: the Ultron HUD, standalone or linked to the desktop app"
+description = "Akari Assistant for Android: fork de OpenUltron con Akari IA como cerebro local"
 edition = "2021"
 license = "Apache-2.0"
 

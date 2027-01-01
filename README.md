@@ -1,3 +1,5 @@
+> **Akari Assistant** — fork de [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) con Akari IA como cerebro local. Cambios y notas del fork en [AKARI.md](AKARI.md). Se conservan la licencia Apache 2.0 y los créditos originales.
+
 <div align="center">
 
 <img src="assets/ultron-banner.png" alt="Open Ultron: the glowing red neural orb next to the word ULTRON" width="820">

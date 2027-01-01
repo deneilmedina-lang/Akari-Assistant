@@ -1,5 +1,5 @@
 /**
- * A phone's link to the desktop Ultron: the Android app, or the web app the PC serves.
+ * A phone's link to the desktop Akari: the Android app, or the web app the PC serves.
  *
  * Synced: the PC answered at the saved Tailscale address with the pairing key,
  * so the phone uses the PC's brain, tools, voice and shared history.
@@ -42,16 +42,16 @@ const QUEUE = 'ultron.phone.queue';
 const DEFAULTS: PhoneLink = {
   address: '',
   key: '',
-  cloudBase: 'https://openrouter.ai/api/v1',
+  cloudBase: 'http://127.0.0.1:8787/v1',
   cloudKey: '',
-  cloudModel: 'google/gemini-2.5-flash',
+  cloudModel: 'akari',
   standalone: false,
   nvidia: '',
   openrouter: '',
   google: '',
   claude: '',
   openai: '',
-  paid: '',
+  paid: 'other',
   off: [],
   gemmaFirst: false,
 };
@@ -115,7 +115,7 @@ export function saveLink(l: PhoneLink): void {
 let synced = false;
 export const isSynced = (): boolean => !onPhone() || synced;
 
-/** Prefix for Ultron API calls: '' on the PC and in the web app, the PC's address in the synced Android app. */
+/** Prefix for Akari API calls: '' on the PC and in the web app, the PC's address in the synced Android app. */
 export const hub = (): string => (onNativePhone() && synced ? loadLink().address : '');
 
 /** The local model set on the PC (OMNIROUTE_LOCAL_FALLBACK), else `fallback` (#520). */
@@ -249,7 +249,7 @@ export async function readQr(v: HTMLVideoElement): Promise<string> {
 
 // ------------------------------------------------------------------- cameras
 export const ALLOW_CAMERA = (): string =>
-  onWebPhone() ? 'Allow it for this page in your browser’s settings, then open the camera again.' : 'Allow it in Android Settings, Apps, Ultron, Permissions.';
+  onWebPhone() ? 'Allow it for this page in your browser’s settings, then open the camera again.' : 'Allow it in Android Settings, Apps, Akari, Permissions.';
 export type Cam = 'back' | 'front' | 'both';
 
 /** "open the front camera", "use both cameras", "flip the camera", "exit vision": which one, or null. */
@@ -257,7 +257,7 @@ export function cameraCommand(said: string, now: Cam): Cam | 'on' | 'off' | null
   const s = said
     .toLowerCase()
     .replace(/[^a-z ]/g, ' ')
-    .replace(/\b(ultron|please|the|my|to|mode|now)\b/g, ' ')
+    .replace(/\b(akari|ultron|please|the|my|to|mode|now)\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   if (/^(exit|close|stop|end|turn off) (vision|cameras?)$/.test(s)) return 'off';
@@ -281,7 +281,7 @@ export function lookCommand(said: string): 'orb' | 'humanoid' | null {
     // Speech recognition writes "orb" as one of these. Only before "mode", where they mean nothing else.
     .replace(/\b(orbs|ob|o b|obi|obe|or|ore|oar|arb|orp|aub|aur|org|orbit|off|of|all|op|herb|web|ball) (mode|mod|mood|form|look)\b/g, 'orb')
     .replace(/\bback to (the )?(orbs|ob|o b|obe|arb|orp|orbit)\b/g, 'orb')
-    .replace(/^\s*((ultron|please|hey|ok|okay) )*((can|could|will|would) you )?/, '');
+    .replace(/^\s*((akari|ultron|please|hey|ok|okay) )*((can|could|will|would) you )?/, '');
   // A short request that names the look. Questions and jobs about it go to the AI.
   if (s.length > 70 || !/\b(humanoid|orb)\b/.test(s)) return null;
   if (/\b(what|why|how|who|when|is|are|does|do|did|explain|tell|about|search|find|play|message|send|call|write|rewrite|draw|picture|photo|video|buy|remind|remember|news|google|youtube|open the camera)\b/.test(s)) return null;

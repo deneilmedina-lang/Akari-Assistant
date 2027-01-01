@@ -1,6 +1,6 @@
-package com.ultron.phone
+package ai.akari.assistant
 
-import com.ultron.phone.PilotRules.Step
+import ai.akari.assistant.PilotRules.Step
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

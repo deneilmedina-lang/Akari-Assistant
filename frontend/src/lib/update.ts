@@ -9,7 +9,7 @@ export type Release = { tag_name: string; body?: string | null; draft?: boolean;
 export type Update = { version: string; url: string; sha256: string; mb: number; news: string[] };
 type Phone = { version: string; abis: string[]; ready: string };
 
-const RELEASES = 'https://api.github.com/repos/codeWithNitish01/OpenUltron/releases?per_page=30';
+const RELEASES = 'https://api.github.com/repos/deneilmedina-lang/Akari-Assistant/releases?per_page=30';
 const CHIP: Record<string, string> = { 'arm64-v8a': 'arm64', x86_64: 'x86_64' };
 const HOUR = 3600_000;
 
@@ -50,13 +50,9 @@ export function pick(releases: Release[], phone: Pick<Phone, 'version' | 'abis'>
 export const phoneApp = (): Promise<Phone> => invoke<Phone>('plugin:ultronupdate|state');
 
 /** Asks GitHub. It sees your internet address and nothing else about you. */
-export async function findUpdate(phone: Phone): Promise<Update | null> {
-  const r = await fetch(RELEASES, { signal: AbortSignal.timeout(15_000), headers: { Accept: 'application/vnd.github+json' } });
-  if (!r.ok) throw new Error(`GitHub ${r.status}`);
-  const u = pick((await r.json()) as Release[], phone);
-  localStorage.setItem('ultron.update.checked', String(Date.now()));
-  localStorage.setItem('ultron.update.found', JSON.stringify(u));
-  return u;
+export async function findUpdate(_phone: Phone): Promise<Update | null> {
+  // Updater deshabilitado en Akari Assistant: sin consultas al GitHub original.
+  return null;
 }
 
 /** What the last look found, until you have it. */
@@ -69,7 +65,7 @@ export function lastFound(phone: Pick<Phone, 'version'>): Update | null {
   }
 }
 
-/** By itself: when you open Ultron or come back to it, at most every six hours. */
+/** By itself: when you open Akari or come back to it, at most every six hours. */
 export const checkIsDue = (now = Date.now()): boolean => Math.abs(now - Number(localStorage.getItem('ultron.update.checked') ?? 0)) > 6 * HOUR;
 
 /** "Later" keeps the pop-up away for a day. A newer version asks again at once. */

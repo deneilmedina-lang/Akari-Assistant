@@ -131,7 +131,7 @@ export function routes(link: PhoneLink, pc: AiKeys, messages: Msg[], image: stri
     cloud.push({ name, key: o.key, url: `${o.base.replace(/\/+$/, '')}/chat/completions`, body });
   };
   if (link.paid === 'other') {
-    if (link.cloudKey) add('Your AI', { base: link.cloudBase, key: link.cloudKey, model: link.cloudModel });
+    if (link.cloudKey) add('Akari', { base: link.cloudBase, key: link.cloudKey, model: link.cloudModel });
     else if (pc.other) add('Your PC’s AI', pc.other);
   }
   const free = FREE.filter((p) => !link.off.includes(p));
@@ -193,7 +193,8 @@ async function* native(command: string, args: object, signal: AbortSignal): Asyn
   }
 }
 
-const NO_CORS = /^https:\/\/(integrate\.api\.nvidia\.com|api\.anthropic\.com|api\.z\.ai)\//; // refuse web pages
+// APIs sin CORS y el puente local de Akari van por el plugin nativo (BrainPlugin.kt).
+const NO_CORS = /^(?:https:\/\/(?:integrate\.api\.nvidia\.com|api\.anthropic\.com|api\.z\.ai)\/|http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/)/;
 
 async function* web(url: string, key: string, body: string, signal: AbortSignal): AsyncGenerator<string> {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body, signal });
@@ -220,12 +221,15 @@ export function gemmaArgs(messages: Msg[], image: string | null) {
   };
 }
 
+// Akari local (bridge on 127.0.0.1) may think for a while before its first word.
 const PATIENCE = 20_000; // a cloud that says nothing for this long hands over to the next
+const LOCAL_PATIENCE = 60_000;
 
 export async function* answer(route: Route, messages: Msg[], image: string | null, signal: AbortSignal): AsyncGenerator<string> {
   if (!('url' in route)) return yield* native('gemma', gemmaArgs(messages, image), signal);
   const quiet = new AbortController();
-  const timer = setTimeout(() => quiet.abort(new Error('slow')), PATIENCE);
+  const patience = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(route.url) ? LOCAL_PATIENCE : PATIENCE;
+  const timer = setTimeout(() => quiet.abort(new Error('slow')), patience);
   const both = AbortSignal.any([signal, quiet.signal]);
   const body = JSON.stringify({ ...route.body, stream: true });
   try {
@@ -283,7 +287,7 @@ export async function warmGemma(link: PhoneLink): Promise<void> {
 }
 export const gemmaGet = (): Promise<void> => invoke('plugin:ultronbrain|gemmaget');
 export const gemmaDelete = (): Promise<void> => invoke('plugin:ultronbrain|gemmadelete');
-const REPO = 'https://github.com/codeWithNitish01/OpenUltron';
+const REPO = 'https://github.com/deneilmedina-lang/Akari-Assistant';
 /** The pages the web app opens itself; the same addresses as PAGES in BrainPlugin.kt. */
 const WEB_PAGES = { star: REPO, problem: `${REPO}/issues/new`, privacy: `${REPO}#privacy`, instagram: 'https://www.instagram.com/mrashwathama' };
 export async function openKeyPage(page: Provider | 'star' | 'problem' | 'releases' | 'privacy' | 'credits' | 'instagram'): Promise<void> {

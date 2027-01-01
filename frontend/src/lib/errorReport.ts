@@ -1,5 +1,5 @@
 /**
- * Error details + one-click issue reporting for Ultron's UI errors.
+ * Error details + one-click issue reporting for Akari's UI errors.
  *
  * Captures the last browser console errors/warnings on the page, builds a
  * markdown report (error, model, backend, diagnostics, console), and offers
@@ -208,11 +208,11 @@ export function buildIssueBody(
     lines.push(redactSecrets(formatConsoleEntries(opts.consoleEntries || getConsoleEntries()).slice(0, 12000)));
     lines.push('```');
   }
-  lines.push('', '---', '_Reported from the Ultron HUD error panel._');
+  lines.push('', '---', '_Reported from the Akari HUD error panel._');
   return lines.join('\n');
 }
 
-export const ISSUE_NEW_URL = 'https://github.com/codeWithNitish01/OpenUltron/issues/new';
+export const ISSUE_NEW_URL = 'https://github.com/deneilmedina-lang/Akari-Assistant/issues/new';
 
 /** GitHub stops accepting a prefilled body well before this (a long URL 414s). */
 export const ISSUE_URL_BUDGET = 6000;
@@ -230,7 +230,7 @@ export function buildIssueLink(
   report: ErrorReportInput,
   opts: { consoleEntries?: ConsoleEntry[]; includeConsole?: boolean } = {},
 ): { url: string; shortened: boolean } {
-  const title = `[UI error] ${redactSecrets(report.message || 'Ultron error').slice(0, 90)}`;
+  const title = `[UI error] ${redactSecrets(report.message || 'Akari error').slice(0, 90)}`;
   const full = buildIssueBody(report, opts);
   const url = (body: string) =>
     `${ISSUE_NEW_URL}?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, KeyRound, Monitor, Smartphone, X } from 'lucide-react';
+import { ArrowLeft, Check, KeyRound, Monitor, Smartphone, Sparkles, X } from 'lucide-react';
 import { cloudNames, copyPcKeys, errorText, forgetPaidPcKeys, FREE, gemmaDelete, gemmaGet, gemmaState, keyOwner, openKeyPage, pasteKey, pcKeys, tryKey, type GemmaState, type Paid, type Provider } from '../lib/brain';
 import type { PhoneLink } from '../lib/phone';
 
-export type SetupStep = 'start' | 'key' | 'gemma';
+export type SetupStep = 'start' | 'key' | 'gemma' | 'akari';
 const NAMES: Record<Provider, string> = { openrouter: 'OpenRouter', nvidia: 'NVIDIA', google: 'Google', claude: 'Claude', openai: 'OpenAI' };
 const BRAINS: (Provider | 'other')[] = ['openrouter', 'nvidia', 'google', 'claude', 'openai', 'other'];
 const SIGN_IN: Record<Provider, string> = {
@@ -27,14 +27,14 @@ export function useGemma(): GemmaState | null {
   return gemma;
 }
 
-/** First run on the phone: three ways, none needs the others. Later the same steps are pages in Settings. */
+/** First run on the phone: Akari local, PC link, cloud keys or Gemma. Later these are pages in Settings. */
 export function PhoneSetup(p: { link: PhoneLink; step: SetupStep; onStep: (s: SetupStep) => void; onSave: (l: PhoneLink) => void; onScan: () => void; onClose: () => void }) {
   const { link, step, onStep: setStep } = p;
   const gemma = useGemma();
   const clouds = cloudNames(link);
   const ready = clouds.length > 0 || gemma?.state === 'ready';
   return (
-    <div className="pu" role="dialog" aria-modal="true" aria-label="Set up Ultron">
+    <div className="pu" role="dialog" aria-modal="true" aria-label="Set up Akari">
       <header>
         {step === 'start' ? <span /> : <button className="ph-ico" onClick={() => setStep('start')} aria-label="Back"><ArrowLeft size={24} /></button>}
         <button className="ph-ico" onClick={p.onClose} aria-label="Close setup"><X size={24} /></button>
@@ -43,9 +43,13 @@ export function PhoneSetup(p: { link: PhoneLink; step: SetupStep; onStep: (s: Se
         <>
           <h2>How should I think?</h2>
           <p>Pick one. Each has a free way, and you can add the others later.</p>
+          <button className="pu-way" onClick={() => setStep('akari')}>
+            <Sparkles size={26} aria-hidden />
+            <span><b>Akari local</b><small>Usa el puente de Akari en este teléfono. Pega el token local.</small></span>
+          </button>
           <button className="pu-way" onClick={p.onScan}>
             <Monitor size={26} aria-hidden />
-            <span><b>Link my PC</b><small>Already use Ultron there? Scan its code. Your AI keys and OmniRoute come along.</small></span>
+            <span><b>Link my PC</b><small>Already use Akari there? Scan its code. Your AI keys and OmniRoute come along.</small></span>
           </button>
           <button className="pu-way" onClick={() => setStep('key')}>
             {clouds.length ? <Check size={26} aria-hidden /> : <KeyRound size={26} aria-hidden />}
@@ -70,8 +74,35 @@ export function PhoneSetup(p: { link: PhoneLink; step: SetupStep; onStep: (s: Se
           <GemmaStep link={link} gemma={gemma} onSave={p.onSave} onDone={() => setStep('start')} />
         </>
       )}
+      {step === 'akari' && (
+        <>
+          <h2>Akari local</h2>
+          <AkariStep link={link} onSave={p.onSave} onDone={p.onClose} />
+        </>
+      )}
       <style>{SETUP_CSS}</style>
     </div>
+  );
+}
+
+/** Akari local: the bridge runs on this phone (127.0.0.1:8787) and needs the local token. */
+function AkariStep({ link, onSave, onDone }: { link: PhoneLink; onSave: (l: PhoneLink) => void; onDone: () => void }) {
+  const [token, setToken] = useState('');
+  const save = () => {
+    const k = token.trim();
+    if (!k) return;
+    onSave({ ...link, cloudBase: 'http://127.0.0.1:8787/v1', cloudKey: k, cloudModel: 'akari', paid: 'other' });
+    onDone();
+  };
+  return (
+    <>
+      <p>El puente de Akari corre en este teléfono en <b>127.0.0.1:8787</b>. Pega el token local (está en <code>~/.config/akari-assistant/bridge.token</code>).</p>
+      <form onSubmit={(e) => (e.preventDefault(), save())}>
+        <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Token del puente" aria-label="Token de Akari" autoComplete="off" autoCapitalize="none" />
+        <button className="jv-reset jv-go" disabled={!token.trim()}>Guardar y usar</button>
+      </form>
+      <p className="jv-hint">El token se guarda cifrado en este teléfono y solo se envía a 127.0.0.1.</p>
+    </>
   );
 }
 
@@ -104,10 +135,14 @@ export function KeyStep({ link, onSave }: { link: PhoneLink; onSave: (l: PhoneLi
   const flip = (b: Provider | 'other', on: boolean) => {
     if (FREE.includes(b as Provider)) onSave({ ...link, off: on ? link.off.filter((x) => x !== b) : [...link.off, b as Provider] });
     else if (on) {
+      if (b === 'other') {
+        onSave({ ...link, paid: 'other' });
+        return;
+      }
       setPaidNote('');
       setAsking(b as Paid);
     } else {
-      forgetPaidPcKeys();
+      if (b !== 'other') forgetPaidPcKeys();
       onSave({ ...link, paid: '' });
     }
   };
@@ -142,8 +177,8 @@ export function KeyStep({ link, onSave }: { link: PhoneLink; onSave: (l: PhoneLi
         const mine = b === 'other' ? link.cloudKey : link[b];
         const hasCopied = !!(mine || pc[b]);
         const has = hasCopied || pcHasAvail;
-        if (b === 'other' && !has) return null; // added in Settings, AI and keys, "Another AI"
-        const name = b === 'other' ? 'Another AI' : NAMES[b];
+        if (b === 'other' && !has) return null; // añadido en Ajustes > AI and keys > Akari local
+        const name = b === 'other' ? 'Akari local' : NAMES[b];
         const on = hasCopied && (free ? !link.off.includes(b as Provider) : link.paid === b);
         const keySource = mine ? 'Key added' : pc[b] ? 'Key from your PC' : 'Key on your PC';
         return (
@@ -151,7 +186,7 @@ export function KeyStep({ link, onSave }: { link: PhoneLink; onSave: (l: PhoneLi
             <div>
               <button onClick={() => b !== 'other' && show(open === b ? null : b)} aria-expanded={open === b}>
                 <b>{name}</b>
-                <small>{free ? 'Free' : 'Paid'} · {!has ? 'Add a key' : `${keySource}, ${on ? 'on' : 'off'}`}</small>
+                <small>{b === 'other' ? 'Local' : free ? 'Free' : 'Paid'} · {!has ? 'Add a key' : `${keySource}, ${on ? 'on' : 'off'}`}</small>
               </button>
               {has && <input type="checkbox" role="switch" checked={on} onChange={(e) => flip(b, e.target.checked)} aria-label={`Use ${name}`} />}
             </div>
@@ -212,7 +247,7 @@ export function GemmaStep({ link, gemma, onSave, onDone }: { link: PhoneLink; ge
         <>
           <progress max={100} value={s === 'checking' ? 100 : pct} aria-label="Gemma download" />
           <p role="status">
-            {s === 'checking' ? 'Checking the download…' : s === 'waiting' ? `Waiting for Wi‑Fi (${pct}%). Already on Wi‑Fi? Your phone may count it as metered, like a hotspot. Set it to “Unmetered” in the phone’s Wi‑Fi settings.` : `${pct}%. You can leave Ultron, it goes on.`}
+            {s === 'checking' ? 'Checking the download…' : s === 'waiting' ? `Waiting for Wi‑Fi (${pct}%). Already on Wi‑Fi? Your phone may count it as metered, like a hotspot. Set it to “Unmetered” in the phone’s Wi‑Fi settings.` : `${pct}%. You can leave Akari, it goes on.`}
           </p>
         </>
       )}

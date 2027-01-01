@@ -1,4 +1,4 @@
-package com.ultron.phone
+package ai.akari.assistant
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

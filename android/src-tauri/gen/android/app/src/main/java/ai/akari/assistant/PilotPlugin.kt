@@ -1,4 +1,4 @@
-package com.ultron.phone
+package ai.akari.assistant
 
 import android.app.Activity
 import android.content.Intent

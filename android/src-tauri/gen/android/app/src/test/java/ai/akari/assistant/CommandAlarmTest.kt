@@ -1,4 +1,4 @@
-package com.ultron.phone
+package ai.akari.assistant
 
 import java.util.Calendar
 import org.junit.Assert.assertEquals
